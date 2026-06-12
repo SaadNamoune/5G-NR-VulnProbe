@@ -1,0 +1,35 @@
+name: 5G-NR-VulnProbe CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  analysis-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Run crash analyzer tests
+        run: python -m pytest analysis/tests/ -v
+
+  secret-scan:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for accidentally committed secrets
+        run: |
+          if grep -rE "sk-[A-Za-z0-9]{32,}" . --include="*.py" --include="*.json" --include="*.yaml"; then
+            echo "OpenAI API key found!" && exit 1
+          fi
+          if grep -rE "AKIA[0-9A-Z]{16}" . --include="*.py" --include="*.json"; then
+            echo "AWS key found!" && exit 1
+          fi
+          echo "No secrets found."
